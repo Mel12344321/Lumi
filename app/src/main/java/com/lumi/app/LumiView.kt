@@ -79,7 +79,8 @@ class LumiView(context: Context) : View(context) {
         super.onDraw(canvas)
         val now = System.currentTimeMillis()
         val t = (now - startTime) / 1000f
-        val happy = now < happyUntil
+        val remainingMs = (happyUntil - now).coerceAtLeast(0L)
+        val happy = remainingMs != 0L
 
         canvas.drawColor(0xFFE9E3F7.toInt())
 
@@ -90,7 +91,7 @@ class LumiView(context: Context) : View(context) {
 
         val bob = sin(t * 2f) * 1.2f
 
-        // chão e sombra
+        // chao e sombra
         oval(canvas, 20f, 2f, 150f, 22f, 0xFFF6DDE8.toInt())
         oval(canvas, 20f, 4f, 70f, 9f, 0x33000000)
 
@@ -117,11 +118,74 @@ class LumiView(context: Context) : View(context) {
         leg(canvas, -20f, bob, cMid)
         leg(canvas, 54f, bob, cMid)
 
-        // cabeça
+        // cabeca
         canvas.save()
         canvas.translate(48f, -82f + bob)
         val tilt = if (happy) sin(t * 10f) * 0.06f else sin(t * 0.8f) * 0.04f
         canvas.rotate(-tilt * 57.29578f)
 
         val cycle = t % 4f
-        val ear = if (cycle < 0.4
+        val earOn = cycle.coerceAtMost(0.4f) != 0.4f
+        val ear = if (earOn) sin(cycle * 25f) * 3f else 0f
+        triangle(canvas, cDark, -6f, -40f, -8f, -80f + ear, 16f, -52f)
+        oval(canvas, 16f, -20f, 36f, 32f, cGray)
+        oval(canvas, 24f, -6f, 30f, 20f, cWhite)
+        triangle(canvas, cMid, 22f, -50f, 44f, -82f + ear, 44f, -40f)
+        triangle(canvas, 0xFFD9C3C9.toInt(), 27f, -50f, 41f, -72f + ear, 41f, -46f)
+        oval(canvas, 46f, -8f, 24f, 16f, 0xFFF8FAFC.toInt())
+        oval(canvas, 67f, -14f, 6.5f, 5f, cNose)
+
+        // boca
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeWidth = 2.2f
+        paint.color = 0xFF4A5560.toInt()
+        path.reset()
+        path.moveTo(46f, -1f)
+        path.quadTo(56f, 7f, 66f, -2f)
+        canvas.drawPath(path, paint)
+        if (happy) oval(canvas, 56f, 6f, 6f, 7f, 0xFFF28AA3.toInt())
+
+        // olhos
+        val blinkTime = (t % 3.6f).coerceAtMost(0.14f)
+        val blink = blinkTime != 0.14f
+        val look = sin(t * 0.6f) * 2f
+        eye(canvas, 32f, -26f, blink || happy, look)
+        eye(canvas, 9f, -26f, blink || happy, look)
+        canvas.restore()
+
+        // coracoes
+        if (happy) {
+            val remaining = remainingMs / 1000f
+            val p = 1.8f - remaining
+            paint.style = Paint.Style.FILL
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = 26f
+            paint.color = 0xFFFF9FB8.toInt()
+            paint.alpha = (remaining / 1.8f * 255f).toInt().coerceIn(0, 255)
+            for (i in 0..2) {
+                canvas.drawText("♥", 60f + i * 24f, -150f - p * 50f - i * 12f, paint)
+            }
+            paint.alpha = 255
+        }
+
+        canvas.restore()
+
+        // texto de ajuda
+        paint.style = Paint.Style.FILL
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = width / 22f
+        paint.color = 0xFF5B4B8A.toInt()
+        canvas.drawText("Toque no Lumi para fazer carinho", width / 2f, height * 0.9f, paint)
+
+        postInvalidateOnAnimation()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_DOWN) {
+            happyUntil = System.currentTimeMillis() + 1800L
+            return true
+        }
+        return super.onTouchEvent(event)
+    }
+}
